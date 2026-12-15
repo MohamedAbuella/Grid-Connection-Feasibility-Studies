@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grid Connection Studies | Power Systems Dashboard</title>
+<style>
+:root{--p:#1e3a8a;--pl:#2563eb;--bd:#e2e8f0;--mut:#64748b;--tx:#0f172a;--ok:#16a34a;--bad:#dc2626}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--tx);background:#f1f5f9;display:flex;height:100vh;overflow:hidden}
+#sidebar{width:330px;min-width:330px;background:#f8fafc;border-right:1px solid var(--bd);padding:22px 16px;overflow-y:auto}
+.brand{font-size:1.2rem;font-weight:800;color:var(--p)}.sub{font-size:.74rem;font-weight:600;color:var(--pl);text-transform:uppercase;letter-spacing:.8px;margin:3px 0 14px}
+details{background:#fff;border:1px solid var(--bd);border-radius:8px;padding:8px 12px;margin-bottom:10px}summary{cursor:pointer;font-weight:600;font-size:.8rem;color:#334155}
+details label{display:block;font-size:.74rem;color:#475569;margin:8px 0 3px;font-weight:600}
+input[type=text],input[type=number],select{width:100%;padding:6px 8px;font-size:.78rem;border:1px solid #cbd5e1;border-radius:6px}
+.row{display:flex;gap:6px;margin-top:8px}.mini{flex:1;padding:6px;font-size:.74rem;font-weight:600;border-radius:5px;border:1px solid #cbd5e1;background:#f8fafc;color:var(--p);cursor:pointer}
+.mini.pr{background:var(--p);color:#fff}#status{font-size:.74rem;color:var(--ok);margin:4px 0 10px}
+.lab{font-size:.76rem;font-weight:700;color:var(--p);text-transform:uppercase;margin:14px 8px 6px}
+.nav{width:100%;display:block;padding:8px 12px;border-radius:6px;font-size:.86rem;color:#334155;background:none;border:1px solid transparent;cursor:pointer;margin-bottom:3px;font-weight:500;text-align:left}
+.nav:hover{background:#e2e8f0}.nav.active{background:#e0e7ff;color:var(--p);font-weight:700;border-color:#c7d2fe}
+.acc{width:100%;display:flex;justify-content:space-between;padding:8px 12px;font-size:.86rem;font-weight:600;color:#334155;background:none;border:none;cursor:pointer}
+.acc.open{color:var(--p)}.acc.open i{transform:rotate(90deg)}.acc i{font-style:normal;font-size:.65rem;transition:.2s}
+.ab{display:none;border-left:2px solid #cbd5e1;margin:0 0 4px 10px;padding-left:8px}.ab.open{display:block}
+#main{flex:1;overflow-y:auto;padding:28px 38px}.view{display:none}
+.tag{display:inline-block;background:#e0e7ff;color:var(--p);font-size:.72rem;font-weight:700;text-transform:uppercase;padding:3px 8px;border-radius:4px;margin-bottom:6px}
+h1{font-size:1.5rem;color:var(--p)}.hs{font-size:.92rem;color:var(--mut);margin:4px 0 20px;line-height:1.5}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:20px}
+.kpi,.card{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:14px 18px;margin-bottom:16px}.kpi{margin:0}
+.kt{font-size:.74rem;font-weight:700;color:var(--mut);text-transform:uppercase}.kv{font-size:1.5rem;font-weight:800;color:var(--p);margin:4px 0}.kd{font-size:.78rem;color:var(--mut)}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--bd);margin-bottom:16px;flex-wrap:wrap}
+.tb{padding:8px 14px;font-size:.86rem;font-weight:600;color:var(--mut);background:none;border:none;border-bottom:3px solid transparent;cursor:pointer;margin-bottom:-2px}
+.tb.active{color:var(--p);border-color:var(--pl)}.tp{display:none}.tp.active{display:block}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--bd);font-size:.84rem;margin-bottom:16px}
+th,td{padding:8px 12px;text-align:left}th{background:#f8fafc;color:#475569;border-bottom:1px solid var(--bd)}tr:not(:last-child) td{border-bottom:1px solid #f1f5f9}
+.bg{padding:2px 7px;border-radius:4px;font-size:.72rem;font-weight:700}.bg.g{background:#dcfce7;color:#166534}.bg.r{background:#fee2e2;color:#991b1b}.bg.n{background:#f1f5f9;color:#475569}
+.desc{background:#fff;border-left:4px solid var(--pl);padding:12px 16px;border-radius:6px;border:1px solid var(--bd);border-left:4px solid var(--pl);font-size:.9rem;line-height:1.6;color:#334155;margin-bottom:16px}
+.ctl{display:flex;gap:16px;align-items:center;margin-bottom:12px;font-size:.84rem;font-weight:600;flex-wrap:wrap}.ctl select{width:auto}
+code{background:#f1f5f9;padding:1px 5px;border-radius:4px}pre{background:#0f172a;color:#e2e8f0;padding:14px;border-radius:8px;font-size:.76rem;max-height:340px;overflow:auto;white-space:pre-wrap;display:none;margin-top:10px}
+svg text{font-family:inherit;font-size:10px;fill:#475569}.leg span{margin-right:14px;font-size:.78rem}.leg b{display:inline-block;width:10px;height:10px;margin-right:4px}
+.seg{display:flex;background:#e2e8f0;border-radius:10px;padding:3px;margin-bottom:14px}.seg button{flex:1;border:none;background:none;padding:8px 6px;border-radius:8px;font-size:.8rem;font-weight:700;color:#475569;cursor:pointer;line-height:1.25}.seg button small{font-weight:500;font-size:.68rem}.seg button.on{background:#fff;color:var(--p);box-shadow:0 1px 3px rgba(0,0,0,.15)}.hide{display:none!important}
+</style></head><body>
+<div id="sidebar">
+ <div class="brand">Grid Connection Studies</div><div class="sub" id="brandSub">Study 1 · Solar + BESS</div>
+ <div class="seg"><button id="sg1" class="on" onclick="setStudy(1)">Study 1<br><small>Solar + BESS</small></button><button id="sg2" onclick="setStudy(2)">Study 2<br><small>Data Centre</small></button></div>
+ <details><summary>⚙️ Local Study Directory</summary>
+  <label>Root folder (where the scripts and reports are saved)</label><input type="text" id="root" value="./">
+  <div class="row"><button class="mini pr" onclick="document.getElementById('fp').click()">Browse Folder</button><button class="mini" onclick="document.getElementById('fl').click()">Pick Files</button></div>
+  <input type="file" id="fp" webkitdirectory directory multiple hidden onchange="load(this.files)"><input type="file" id="fl" multiple accept=".md,.csv,.py,.png" hidden onchange="load(this.files)">
+ </details>
+ <div id="status">Showing embedded results. Pick the folder to reload re-run reports.</div>
+ <details open><summary>🎚️ Screening Limits (live re-screen)</summary>
+  <label>Thermal limit (% of rating)</label><input type="number" id="lL" value="100" oninput="renderAll()">
+  <label>Voltage min (pu)</label><input type="number" id="lVn" value="0.94" step="0.01" oninput="renderAll()">
+  <label>Voltage max (pu)</label><input type="number" id="lVx" value="1.06" step="0.01" oninput="renderAll()">
+  <span id="lSw"><label>Switching voltage-step limit (%)</label><input type="number" id="lS" value="3" step="0.5" oninput="renderAll()"></span>
+ </details>
+ <button class="nav active" onclick="show('v-ov',this)">Executive Overview</button>
+ <div class="lab">Case Studies</div>
+ <button class="nav" id="nav-s1" onclick="show('v-s1',this)">Study 1: 45 MW Solar + 20 MW BESS</button>
+ <button class="nav" id="nav-s2" onclick="show('v-s2',this)">Study 2: Data Centre (15/30/50 MW)</button>
+ <button class="acc" onclick="acc(this)"><span>Modelling Framework</span><i>▶</i></button>
+ <div class="ab"><button class="nav" onclick="show('v-br',this)">Data &amp; Output Browser</button><button class="nav" onclick="show('v-me',this)">Methodology &amp; Parameters</button></div>
+ <button class="nav" onclick="show('v-fi',this)">Project Files &amp; How to Run</button>
+</div>
+<div id="main">
+
+<div id="v-ov" class="view" style="display:block"><span class="tag">pandapower · IEC 60909 · illustrative data</span><h1 id="ovTitle">Can it connect?</h1>
+<p class="hs" id="ovSub"></p>
+<div class="kpis" id="kpis"></div>
+<div class="card" id="cd1"><b>Study 1 summary</b><div id="ov1"></div></div><div class="card" id="cd2"><b>Study 2 headline (firm / non-firm by phase)</b><div id="ov2"></div></div></div>
+
+<div id="v-s1" class="view"><span class="tag">Study 1 · Generation</span><h1>45 MW Solar + 20 MW BESS at 33 kV</h1><p class="hs">Exampleton primary (2×60 MVA 132/33 kV), 2×8 km 630 mm² Al cables.</p>
+<div class="tabs"><button class="tb active" onclick="tab(this,'s1a')">Inputs</button><button class="tb" onclick="tab(this,'s1b')">Power Flow</button><button class="tb" onclick="tab(this,'s1c')">N-1</button><button class="tb" onclick="tab(this,'s1d')">Firm Capacity</button><button class="tb" onclick="tab(this,'s1e')">Fault Level</button></div>
+<div id="s1a" class="tp active"></div>
+<div id="s1b" class="tp"><div class="ctl">Reactive mode <select id="s1q" onchange="renderAll()"><option value="">all</option><option>unity</option><option>inject</option><option>absorb</option></select></div><div class="card" id="c1v"></div><div class="card" id="c1l"></div><div id="t1"></div></div>
+<div id="s1c" class="tp"><div class="card" id="c1n"></div><div id="t1n"></div></div>
+<div id="s1d" class="tp"><div class="ctl">Requested export <input type="range" id="r1" min="0" max="45" value="45" oninput="renderAll()" style="width:240px"><span id="r1v"></span></div><div class="card" id="f1"></div></div>
+<div id="s1e" class="tp"><div class="card" id="c1f"></div><div id="t1f"></div></div></div>
+
+<div id="v-s2" class="view"><span class="tag">Study 2 · Demand</span><h1>Data Centre: phased 15 / 30 / 50 MW</h1><p class="hs">Option A: 33 kV from existing primary · B: new 132 kV connection · C: A + 20 MW on-site flexibility during N-1.</p>
+<div class="tabs"><button class="tb active" onclick="tab(this,'s2a')">Inputs</button><button class="tb" onclick="tab(this,'s2b')">Phased N-1</button><button class="tb" onclick="tab(this,'s2c')">Firm Capacity</button><button class="tb" onclick="tab(this,'s2d')">Demand Growth</button><button class="tb" onclick="tab(this,'s2e')">Voltage Step</button><button class="tb" onclick="tab(this,'s2f')">Fault Level</button></div>
+<div id="s2a" class="tp active"></div>
+<div id="s2b" class="tp"><div class="ctl">Option <select id="s2o" onchange="renderAll()"><option value="">all</option><option>A</option><option>B</option><option>C</option></select></div><div class="card" id="c2n"></div><div id="t2"></div></div>
+<div id="s2c" class="tp"><div class="ctl">Required firm demand <input type="range" id="r2" min="0" max="100" value="50" oninput="renderAll()" style="width:240px"><span id="r2v"></span></div><div class="card" id="c2f"></div><div id="t2f"></div></div>
+<div id="s2d" class="tp"><div class="card" id="c2s"></div><div id="t2s"></div></div>
+<div id="s2e" class="tp"><div id="t2v"></div></div>
+<div id="s2f" class="tp"><div class="card" id="c2x"></div><div id="t2x"></div></div></div>
+
+<div id="v-br" class="view"><span class="tag">Data</span><h1>Data &amp; Output Browser</h1><p class="hs">Every table parsed from the two study reports. Download as CSV.</p>
+<div class="ctl">Table <select id="bt" onchange="renderAll()"></select><button class="mini" style="flex:none;width:auto" onclick="dl()">⬇ CSV</button></div><div id="tb"></div></div>
+
+<div id="v-me" class="view"><span class="tag">Method</span><h1>Methodology &amp; Baseline Parameters</h1>
+<div class="desc"><b>Tool chain:</b> pandapower AC Newton-Raphson power flow with discrete OLTC voltage control (0.99–1.01 pu); IEC 60909 short-circuit with 1.1 pu inverter contribution and motor contribution (Study 2); N-1 by outaging every branch in turn; firm capacity by bisection on export/demand under N-1. Python (pandas, matplotlib) automates studies and reporting.</div>
+<table><tr><th>Parameter</th><th>Study 1</th><th>Study 2</th></tr>
+<tr><td>Upstream</td><td>132 kV, 5000/3000 MVA max/min</td><td>same</td></tr><tr><td>Transformers</td><td>2×60 MVA 132/33 kV, vk 12.5%</td><td>same; B adds 2×80 MVA</td></tr>
+<tr><td>Cables</td><td>2×8 km 630 mm² Al, 0.5 kA</td><td>2 circuits × 2 parallel, 3 km</td></tr><tr><td>Existing demand</td><td>40 MW peak / 10 MW min</td><td>35 MW peak</td></tr>
+<tr><td>Plant</td><td>45 MW solar, 20 MW BESS</td><td>15/30/50 MW, PF 0.98; 20 MW flex (C)</td></tr><tr><td>Limits</td><td colspan="2">Voltage ±6%, thermal 100%, switchgear 20 kA (new 25 kA)</td></tr></table>
+<div class="desc">Limitations: single snapshots, no profiles, fixed upstream source, no dynamics/harmonics/flicker/protection. All data illustrative.</div></div>
+
+<div id="v-fi" class="view"><span class="tag">Files</span><h1>Project Files &amp; How to Run</h1>
+<div class="desc"><b>Run the dashboard:</b> open the hosted GitHub Pages link, or clone the repository and double-click <code>index.html</code> (no server, works offline). Results are embedded; to refresh after re-running the studies use <b>Browse Folder</b> to re-read <code>study_report.md</code> and <code>dc_study_report.md</code>.<br><br>
+<b>Re-run studies:</b> <code>pip install pandapower matplotlib tabulate</code>, then <code>python grid_connection_study.py</code> and <code>python datacentre_connection_study.py</code>. Each script automatically creates an <code>Output</code> folder next to itself and saves its report, charts and CSVs there. In <b>Browse Folder</b>, select the main folder (the one containing the scripts and <code>Output</code>) and the dashboard finds the reports inside it.</div>
+<table><tr><th>File</th><th>Purpose</th><th>Status</th></tr><tbody id="ft"></tbody></table><pre id="pv"></pre></div>
+</div>
+
+<script type="text/plain" id="md1"># Grid Connection Feasibility Screening - 45 MW Solar + 20 MW BESS @ 33 kV
+*Illustrative data - open-source workflow (pandapower, IEC 60909) as a substitute for PowerFactory/IPSA.*
+
+## 1. Question
+Can the project connect to Exampleton Primary (2 x 60 MVA 132/33 kV) via 2 x 8 km 630 mm2 Al cables
+without breaching voltage, thermal or fault-level limits?
+
+## 2. Summary of findings
+| Study | Result |
+|---|---|
+| Voltage (+/-6 %) | PASS in all intact cases; max PoC voltage 1.021 pu, min 0.990 pu |
+| Thermal, intact | PASS; max cable 83 %, max trafo 52 % |
+| N-1 | 4 case(s) breach limits (see section 4) |
+| Firm export capacity (N-1) | **27.3 MW** of 45 MW requested |
+| Fault level | PASS; worst case 16.5 kA vs 20 kA rating |
+
+## 3. Steady-state power flow (OLTC/AVC enabled)
+| scenario                             | q_mode   |   V primary (pu) |   V PoC (pu) |   Cable load (%) |   Trafo load (%) |   GSP P (MW) |   GSP Q (MVAr) | ok   |
+|:-------------------------------------|:---------|-----------------:|-------------:|-----------------:|-----------------:|-------------:|---------------:|:-----|
+| S1 Max gen / min demand (summer)     | unity    |            0.999 |        1.007 |           78.216 |           28.936 |      -34.555 |          2.825 | True |
+| S1 Max gen / min demand (summer)     | inject   |            1.000 |        1.014 |           82.466 |           30.879 |      -34.515 |        -11.730 | True |
+| S1 Max gen / min demand (summer)     | absorb   |            0.998 |        1.000 |           82.877 |           32.429 |      -34.506 |         17.991 | True |
+| S2 Max gen / max demand              | unity    |            1.007 |        1.014 |           77.629 |            7.418 |       -4.596 |          7.623 | True |
+| S2 Max gen / max demand              | inject   |            1.008 |        1.021 |           81.904 |            7.138 |       -4.562 |         -7.108 | True |
+| S2 Max gen / max demand              | absorb   |            0.991 |        0.993 |           83.444 |           19.569 |       -4.532 |         23.041 | True |
+| S3 No gen / max demand (winter peak) | unity    |            1.005 |        1.005 |            2.214 |           34.178 |       40.116 |          8.533 | True |
+| S4 BESS charging / max demand        | unity    |            1.003 |        1.000 |           35.058 |           51.006 |       60.251 |         10.777 | True |
+| S4 BESS charging / max demand        | inject   |            0.996 |        0.990 |           37.190 |           52.315 |       60.265 |         17.583 | True |
+| S4 BESS charging / max demand        | absorb   |            1.010 |        1.009 |           37.245 |           50.330 |       60.256 |          4.101 | True |
+
+`q_mode`: unity = PF 1.0, inject = 0.95 lagging (exporting Q), absorb = 0.95 leading (absorbing Q).
+Voltage rise at the PoC is modest (max 1.021 pu), so voltage is not the binding constraint. Note the trade-off: absorbing or injecting Q
+raises cable current (thermal loading is highest at PF 0.95), so Q mode should be agreed with the DNO rather than assumed.
+
+## 4. N-1 contingency (circuit C1/C2, transformer T1/T2)
+| outage   | scenario                         |   V primary (pu) |   V PoC (pu) |   Cable load (%) |   Trafo load (%) |   GSP P (MW) |   GSP Q (MVAr) | ok    |
+|:---------|:---------------------------------|-----------------:|-------------:|-----------------:|-----------------:|-------------:|---------------:|:------|
+| C1       | S1 Max gen / min demand (summer) |            0.996 |        1.000 |          165.713 |           32.736 |      -34.118 |         19.472 | False |
+| C1       | S4 BESS charging / max demand    |            1.002 |        0.995 |           70.320 |           51.188 |       60.322 |         11.588 | True  |
+| C2       | S1 Max gen / min demand (summer) |            0.996 |        1.000 |          165.713 |           32.736 |      -34.118 |         19.472 | False |
+| C2       | S4 BESS charging / max demand    |            1.002 |        0.995 |           70.320 |           51.188 |       60.322 |         11.588 | True  |
+| T1       | S1 Max gen / min demand (summer) |            0.994 |        0.997 |           83.160 |           66.032 |      -34.484 |         19.508 | True  |
+| T1       | S4 BESS charging / max demand    |            1.003 |        1.000 |           35.063 |          103.438 |       60.342 |         14.511 | False |
+| T2       | S1 Max gen / min demand (summer) |            0.994 |        0.997 |           83.160 |           66.032 |      -34.484 |         19.508 | True  |
+| T2       | S4 BESS charging / max demand    |            1.003 |        1.000 |           35.063 |          103.438 |       60.342 |         14.511 | False |
+
+## 5. Firm vs non-firm capacity
+Maximum export keeping all limits satisfied after the outage (summer minimum demand, PF 0.95 leading, the thermally conservative case):
+
+- Outage of C1: **27.3 MW**
+- Outage of T1: **45.0 MW**
+
+Therefore firm capacity is **27.3 MW**. The remaining 17.7 MW can be offered as a
+**non-firm / flexible connection** using an Active Network Management (ANM) scheme that runs back the project on circuit outage,
+versus reinforcement (third circuit or higher-rated cable) for full firm access.
+
+## 6. Fault level (IEC 60909, maximum case, inverter contribution 1.1 x In)
+| Bus              |   Ik'' before (kA) |   Ik'' after (kA) |   Rating (kA) |   Increase (kA) |   Headroom (%) |
+|:-----------------|-------------------:|------------------:|--------------:|----------------:|---------------:|
+| Primary 33kV     |              15.62 |             16.53 |         20.00 |            0.91 |          17.35 |
+| Project PoC 33kV |              11.92 |             12.83 |         20.00 |            0.91 |          35.84 |
+
+Inverter-based plant contributes little fault current, so the increase is small. Existing switchgear rating (20 kA) is assumed.
+
+## 7. Recommendation (draft)
+1. Connection at 33 kV is technically feasible subject to the items below.
+2. Offer firm access up to 27.3 MW; remainder non-firm via ANM or reinforce cables (cost/benefit to be assessed).
+3. Voltage is not binding; agree Q mode (unity vs PF 0.95 capability) with the DNO, as reactive flow increases cable loading. Confirm capability against G99 requirements.
+4. Confirm fault level contribution with manufacturer data; check equipment duty, protection grading and earthing.
+5. Next steps: dynamic/RMS studies (LVRT, fault ride-through), harmonics and flicker (P28/P29/G5/5), loss assessment, cost estimate.
+
+## 8. Assumptions and limitations
+Simplified single-snapshot study: no full demand profile, no upstream 132 kV constraints, plant transformer and collector network lumped,
+no zero-sequence/earth faults, no dynamic modelling. All values illustrative.
+</script>
+<script type="text/plain" id="md2"># Data Centre Connection Feasibility - phased 15 / 30 / 50 MW
+*Illustrative data - open-source workflow (pandapower, IEC 60909).*
+
+## 1. Question
+Can a data centre of up to 50 MW connect in the North East, and how much of it can be offered **firm** (secure to N-1)?
+Existing winter peak at the primary is 35 MW (2 x 60 MVA 132/33 kV). Data-centre PF 0.98 lagging, assessed at existing winter peak.
+
+## 2. Connection options
+- **A** 33 kV from existing primary (2 circuits, each 2 parallel 630 mm2 Al cables, 3 km)
+- **B** New 132 kV double-circuit OHL (6 km) + 2 x 80 MVA 132/33 kV transformers at the DC site
+- **C** Option A + 20 MW on-site flexibility (BESS / backup generation) used only during N-1
+
+## 3. Headline answer
+| Phase           | Option A             | Option B   | Option C             |
+|:----------------|:---------------------|:-----------|:---------------------|
+| Phase 1 (15 MW) | FIRM                 | FIRM       | FIRM                 |
+| Phase 2 (30 MW) | NON-FIRM above 22 MW | FIRM       | FIRM                 |
+| Phase 3 (50 MW) | NON-FIRM above 22 MW | FIRM       | NON-FIRM above 41 MW |
+
+Firm capacity: **A = 22.1 MW** (limited by T1 outage), **B = 75.6 MW** (limited by DT1), **C = 40.8 MW** (limited by T1).
+
+## 4. Phased steady state and N-1 (all branches outaged one at a time)
+| Option   | Phase   |   DC MW | Intact OK   |   Intact loading % |   Intact V DC (pu) | Worst N-1   |   N-1 loading % |   N-1 V min (pu) | N-1 OK   |
+|:---------|:--------|--------:|:------------|-------------------:|-------------------:|:------------|----------------:|-----------------:|:---------|
+| A        | Phase 1 |   15.00 | True        |              42.96 |               1.00 | T1          |           87.12 |             1.00 | True     |
+| A        | Phase 2 |   30.00 | True        |              56.16 |               1.00 | T1          |          114.54 |             1.00 | False    |
+| A        | Phase 3 |   50.00 | True        |              73.97 |               1.00 | T1          |          152.28 |             1.00 | False    |
+| B        | Phase 1 |   15.00 | True        |              30.09 |               1.00 | T1          |           60.74 |             0.99 | True     |
+| B        | Phase 2 |   30.00 | True        |              30.08 |               0.99 | T1          |           60.74 |             0.99 | True     |
+| B        | Phase 3 |   50.00 | True        |              32.31 |               1.00 | DT1         |           65.33 |             0.99 | True     |
+| C        | Phase 1 |   15.00 | True        |              42.96 |               1.00 | T1          |           53.56 |             0.99 | True     |
+| C        | Phase 2 |   30.00 | True        |              56.16 |               1.00 | T1          |           80.33 |             1.00 | True     |
+| C        | Phase 3 |   50.00 | True        |              73.97 |               1.00 | T1          |          117.10 |             1.00 | False    |
+
+## 5. Firm capacity and sensitivity to existing demand growth
+| Option   |   Firm DC capacity (MW) | Limiting outage   |
+|:---------|------------------------:|:------------------|
+| A        |                   22.05 | T1                |
+| B        |                   75.57 | DT1               |
+| C        |                   40.82 | T1                |
+
+|   Existing demand (MW) |   Option A firm (MW) |   Option C firm (MW) |
+|-----------------------:|---------------------:|---------------------:|
+|                  35.00 |                22.05 |                40.82 |
+|                  38.50 |                18.56 |                37.34 |
+|                  42.00 |                15.07 |                33.84 |
+
+Existing demand growth erodes headroom on the shared primary roughly MW-for-MW; Option B is independent of it.
+
+## 6. Voltage step on switching a 10 MW block (taps frozen, limit 3 %)
+| Option   | Phase   |   Block 10 MW step (%) | Within limit   |
+|:---------|:--------|-----------------------:|:---------------|
+| A        | Phase 1 |                   0.34 | True           |
+| A        | Phase 2 |                   0.37 | True           |
+| A        | Phase 3 |                   0.40 | True           |
+| B        | Phase 1 |                   0.22 | True           |
+| B        | Phase 2 |                   0.23 | True           |
+| B        | Phase 3 |                   0.25 | True           |
+| C        | Phase 1 |                   0.34 | True           |
+| C        | Phase 2 |                   0.37 | True           |
+| C        | Phase 3 |                   0.40 | True           |
+
+## 7. Fault level (IEC 60909 max, cooling motors = 25 % of Phase 3 load, lrc 6 pu)
+| Option   | Bus   |   Ik'' before (kA) |   Ik'' after (kA) |   Rating (kA) |   Headroom (%) |
+|:---------|:------|-------------------:|------------------:|--------------:|---------------:|
+| A        | DC33  |              14.77 |             16.47 |         25.00 |          34.11 |
+| A        | PRI33 |              15.62 |             17.29 |         20.00 |          13.53 |
+| B        | DC33  |              18.35 |             20.05 |         25.00 |          19.81 |
+| B        | PRI33 |              15.62 |             15.67 |         20.00 |          21.65 |
+
+Ratings assumed: existing primary board 20 kA, new data-centre switchgear 25 kA. Result: all buses within rating.
+Option B creates new 33 kV switchgear at the DC site, so its duty and the 132 kV fault level must be confirmed with the network operator.
+
+## 8. Recommendation (draft)
+1. Phase 1 (15 MW): firm on the existing primary via Option A - quickest route to energisation.
+2. Phase 2/3: Option A cannot deliver firm access beyond 22 MW. Either accept a non-firm / flexible offer
+   (Option C lifts firm capacity to 41 MW) or progress Option B (76 MW firm, independent of existing demand growth).
+3. Data centres expect N-1 security and often have backup generation, which makes a flexible / non-firm offer commercially realistic.
+   Confirm what the on-site plant can contractually deliver and its response time.
+4. Switching steps and UPS/rectifier harmonics must be checked at design stage (EREC P28 flicker/rapid voltage change, G5/5 harmonics).
+5. Next steps: half-hourly demand profile and utilisation, protection and earthing, operational constraints, loss assessment,
+   upstream 132 kV impact, costs and programme (new 132 kV assets typically carry longer lead times and consenting risk).
+
+## 9. Assumptions and limitations
+Single peak snapshot; contracted MW treated as demand (real utilisation is typically lower); no harmonic, flicker or dynamic studies;
+upstream 132 kV network represented by a fixed source; motors lumped; backup generation not paralleled for fault level. All values illustrative.
+</script>
+<script>
+const FILES=[['grid_connection_study.py','Study 1 script'],['study_report.md','Study 1 report (parsed here)'],['study_charts.png','Study 1 charts'],['results_steady_state.csv','Study 1 power-flow CSV'],['results_n1.csv','Study 1 N-1 CSV'],['datacentre_connection_study.py','Study 2 script'],['dc_study_report.md','Study 2 report (parsed here)'],['dc_study_charts.png','Study 2 charts'],['dc_results_phased.csv','Study 2 phased CSV'],['dc_results_firm.csv','Study 2 firm CSV'],['index.html','This dashboard']];
+let STUDY=1;const fst=n=>/^(dc_|datacentre)/.test(n)?STUDY==2:/^(grid_connection_study|study_|results_)/.test(n)?STUDY==1:true;
+const OV={1:['Can 45 MW solar + 20 MW BESS connect at 33 kV?','Generation connection: voltage rise, thermal loading, N-1 and fault level, and how much export is <b>firm</b>. Limits on the left re-screen results live.','Study 1 · Solar + BESS'],2:['Can a phased data centre connect, and how much is firm?','Demand connection (15/30/50 MW): N-1 headroom, firm capacity by option, voltage step and fault level. Limits on the left re-screen results live.','Study 2 · Data Centre']};
+let M={1:document.getElementById('md1').textContent,2:document.getElementById('md2').textContent},LF={},D={},NAMES=[];
+const $=i=>document.getElementById(i),cv=x=>x==='True'?true:x==='False'?false:(x!==''&&!isNaN(x)?+x:x.replace(/\*\*/g,''));
+function show(id,b){document.querySelectorAll('.view').forEach(v=>v.style.display='none');document.querySelectorAll('#sidebar .nav').forEach(x=>x.classList.remove('active'));$(id).style.display='block';b&&b.classList.add('active')}
+function acc(h){h.classList.toggle('open');h.nextElementSibling.classList.toggle('open')}
+function tab(b,id){const bar=b.parentElement;bar.querySelectorAll('.tb').forEach(x=>x.classList.remove('active'));b.classList.add('active');bar.parentElement.querySelectorAll('.tp').forEach(p=>p.classList.remove('active'));$(id).classList.add('active')}
+function mdT(t){const o=[];let c=null;t.split('\n').forEach(l=>{l=l.trim();if(l[0]=='|'){const a=l.slice(1,-1).split('|').map(x=>x.trim());if(a.every(x=>/^:?-+:?$/.test(x)))return;if(!c){c={h:a,r:[]};o.push(c)}else c.r.push(Object.fromEntries(a.map((x,i)=>[c.h[i],cv(x)])))}else c=null});return o.map(t=>t.r)}
+const lim=()=>({L:+$('lL').value,vn:+$('lVn').value,vx:+$('lVx').value,S:+$('lS').value});
+function tbl(rows,cols){if(!rows||!rows.length)return'<div class="desc">No data</div>';cols=cols||Object.keys(rows[0]);return'<table><tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+cols.map(c=>{const v=r[c];return'<td>'+(typeof v=='boolean'?'<span class="bg '+(v?'g">PASS':'r">FAIL')+'</span>':typeof v=='number'?(Number.isInteger(v)?v:v.toFixed(3)):v??'')+'</td>'}).join('')+'</tr>').join('')+'</table>'}
+function bars(id,labels,S,o={}){const W=700,H=270,l=48,b=62,t=14,pw=W-l-10,ph=H-b-t,mn=o.min??0,mx=o.max??Math.max(...S.flatMap(s=>s.v),...(o.lines||[]).map(x=>x[0]))*1.12,y=v=>t+ph-(v-mn)/(mx-mn)*ph,g=pw/labels.length,bw=g*.8/S.length;
+let s='<svg viewBox="0 0 '+W+' '+H+'" width="100%"><text x="'+l+'" y="10" style="font-weight:700">'+(o.title||'')+'</text>';
+for(let i=0;i<=4;i++){const v=mn+(mx-mn)*i/4;s+='<line x1="'+l+'" x2="'+(W-10)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#e2e8f0"/><text x="'+(l-5)+'" y="'+(y(v)+3)+'" text-anchor="end">'+v.toFixed(o.dec??1)+'</text>'}
+labels.forEach((lb,i)=>{S.forEach((se,j)=>{const v=se.v[i],x=l+i*g+g*.1+j*bw,bad=o.bad&&o.bad(i,j);s+='<rect x="'+x+'" y="'+Math.min(y(v),y(mn))+'" width="'+bw+'" height="'+Math.abs(y(mn)-y(v))+'" fill="'+(bad?'#dc2626':se.c)+'"><title>'+se.n+' '+lb+': '+v.toFixed(3)+'</title></rect>'});s+='<text transform="translate('+(l+i*g+g/2)+','+(H-b+12)+') rotate(-28)" text-anchor="end">'+lb+'</text>'});
+(o.lines||[]).forEach(x=>s+='<line x1="'+l+'" x2="'+(W-10)+'" y1="'+y(x[0])+'" y2="'+y(x[0])+'" stroke="'+(x[2]||'#111')+'" stroke-dasharray="5 3" stroke-width="1.5"/><text x="'+(W-12)+'" y="'+(y(x[0])-3)+'" text-anchor="end">'+x[1]+'</text>');
+$(id).innerHTML=s+'</svg><div class="leg">'+S.map(x=>'<span><b style="background:'+x.c+'"></b>'+x.n+'</span>').join('')+(o.bad?'<span><b style="background:#dc2626"></b>breach</span>':'')+'</div>'}
+const C=['#2563eb','#f59e0b','#16a34a'],sh=s=>s.split(' ')[0],ld=r=>Math.max(r['Cable load (%)'],r['Trafo load (%)']);
+function renderAll(){const k=lim();D.s1=mdT(M[1]);D.s2=mdT(M[2]);
+const [sum1,st,n1,f1]=D.s1,[hd,ph,fm,se,sp,f2]=D.s2;D.firm1={};[...M[1].matchAll(/Outage of (\w+): \*\*([\d.]+) MW/g)].forEach(m=>D.firm1[m[1]]=+m[2]);
+const bad1=r=>r['V primary (pu)']<k.vn||r['V primary (pu)']>k.vx||r['V PoC (pu)']<k.vn||r['V PoC (pu)']>k.vx||ld(r)>k.L;
+st.forEach(r=>r.ok=!bad1(r));n1.forEach(r=>r.ok=!bad1(r));
+ph.forEach(r=>{r['Intact OK']=r['Intact loading %']<=k.L&&r['Intact V DC (pu)']>=k.vn;r['N-1 OK']=r['N-1 loading %']<=k.L&&r['N-1 V min (pu)']>=k.vn});
+const stepK=Object.keys(sp[0]).find(x=>x.startsWith('Block'));sp.forEach(r=>r['Within limit']=r[stepK]<=k.S);
+const fm1=Math.min(...Object.values(D.firm1)),fmx=Math.max(...Object.values(D.firm1)),firm=Object.fromEntries(fm.map(r=>[r.Option,r['Firm DC capacity (MW)']]));
+const nb=n1.filter(r=>!r.ok).length,fh1=Math.min(...f1.map(r=>r['Headroom (%)'])),fh2=Math.min(...f2.map(r=>r['Headroom (%)']));
+$('kpis').innerHTML=[['S1 firm export',fm1.toFixed(1)+' MW','of 45 MW requested'],['S1 N-1 breaches',nb+' / '+n1.length,'cases at current limits'],['S1 min fault headroom',fh1.toFixed(1)+' %','vs switchgear rating'],['S2 firm: A / B / C',['A','B','C'].map(o=>firm[o].toFixed(0)).join(' / ')+' MW','option comparison'],['S2 N-1 breaches',ph.filter(r=>!r['N-1 OK']).length+' / '+ph.length,'phase × option'],['S2 min fault headroom',fh2.toFixed(1)+' %','vs switchgear rating']].slice(STUDY==1?0:3,STUDY==1?3:6).map(x=>'<div class="kpi"><div class="kt">'+x[0]+'</div><div class="kv">'+x[1]+'</div><div class="kd">'+x[2]+'</div></div>').join('');
+$('ov1').innerHTML=tbl(sum1);$('ov2').innerHTML=tbl(hd);
+$('s1a').innerHTML='<div class="desc"><b>Question:</b> can 45 MW solar + 20 MW BESS connect at 33 kV, and how much is firm? Scenarios: S1 max gen/min demand, S2 max gen/max demand, S3 no gen/peak, S4 BESS charging/peak; reactive modes unity, inject (0.95 lag), absorb (0.95 lead).</div>'+tbl([{Item:'Plant',Value:'45 MW solar, 20 MW BESS'},{Item:'Connection',Value:'2×8 km 630 mm² Al, 33 kV'},{Item:'Primary',Value:'2×60 MVA 132/33 kV + AVC'},{Item:'Demand',Value:'40 MW peak / 10 MW minimum'},{Item:'Limits (live)',Value:'V '+k.vn+'–'+k.vx+' pu, thermal '+k.L+' %'}]);
+const q=$('s1q').value,sr=st.filter(r=>!q||r.q_mode==q),L1=sr.map(r=>sh(r.scenario)+' '+r.q_mode),bd=(i)=>bad1(sr[i]);
+bars('c1v',L1,[{n:'V PoC',v:sr.map(r=>r['V PoC (pu)']),c:C[0]},{n:'V primary',v:sr.map(r=>r['V primary (pu)']),c:C[1]}],{title:'Voltage (pu)',min:.9,max:1.1,dec:2,lines:[[k.vx,'max'],[k.vn,'min']],bad:(i,j)=>(j==0?sr[i]['V PoC (pu)']:sr[i]['V primary (pu)'])<k.vn||(j==0?sr[i]['V PoC (pu)']:sr[i]['V primary (pu)'])>k.vx});
+bars('c1l',L1,[{n:'Cable %',v:sr.map(r=>r['Cable load (%)']),c:C[0]},{n:'Trafo %',v:sr.map(r=>r['Trafo load (%)']),c:C[1]}],{title:'Thermal loading (%)',lines:[[k.L,'limit']],bad:(i,j)=>sr[i][j?'Trafo load (%)':'Cable load (%)']>k.L,dec:0});$('t1').innerHTML=tbl(sr);
+bars('c1n',n1.map(r=>r.outage+' '+sh(r.scenario)),[{n:'Worst loading %',v:n1.map(ld),c:C[0]}],{title:'N-1 worst thermal loading (%)',lines:[[k.L,'limit']],bad:i=>bad1(n1[i]),dec:0});$('t1n').innerHTML=tbl(n1);
+$('r1v').textContent=$('r1').value+' MW';const rq=+$('r1').value;
+$('f1').innerHTML='<div class="kv">'+Math.min(rq,fm1).toFixed(1)+' MW firm</div><div class="kd">Non-firm / ANM-curtailable: <b>'+Math.max(0,rq-fm1).toFixed(1)+' MW</b></div><br>'+tbl(Object.entries(D.firm1).map(([o,v])=>({Outage:o,'Max export under N-1 (MW)':v,'Covers request':v>=rq})))+'<div class="desc">Firm capacity is set by the weakest outage ('+fm1.toFixed(1)+' MW). Above it, offer a flexible connection with run-back on circuit outage, or reinforce (third circuit / larger cable).</div>';
+bars('c1f',f1.map(r=>r.Bus),[{n:'Before',v:f1.map(r=>r["Ik'' before (kA)"]),c:C[0]},{n:'After',v:f1.map(r=>r["Ik'' after (kA)"]),c:C[1]}],{title:"Ik'' (kA)",lines:[[f1[0]['Rating (kA)'],'rating']]});$('t1f').innerHTML=tbl(f1);
+$('s2a').innerHTML='<div class="desc"><b>Question:</b> can up to 50 MW of data-centre demand connect, and how much is firm? Assessed at existing winter peak, PF 0.98 lagging, with every branch outaged in turn.</div>'+tbl([{Option:'A',Description:'33 kV from existing primary, 2 circuits × 2 cables, 3 km'},{Option:'B',Description:'New 132 kV 2×6 km OHL + 2×80 MVA transformers'},{Option:'C',Description:'A + 20 MW on-site flexibility during N-1'}]);
+const o=$('s2o').value,pr=ph.filter(r=>!o||r.Option==o),P=[...new Set(ph.map(r=>r.Phase))];
+bars('c2n',P,['A','B','C'].filter(x=>!o||x==o).map((x,i)=>({n:'Option '+x,v:P.map(p=>ph.find(r=>r.Option==x&&r.Phase==p)['N-1 loading %']),c:C[i]})),{title:'Worst N-1 loading by phase (%)',lines:[[k.L,'limit']],dec:0});$('t2').innerHTML=tbl(pr);
+$('r2v').textContent=$('r2').value+' MW';const R=+$('r2').value;
+bars('c2f',['A','B','C'].map(x=>'Option '+x),[{n:'Firm capacity (MW)',v:['A','B','C'].map(x=>firm[x]),c:C[0]}],{title:'Firm DC capacity (MW)',lines:[[R,'required '+R+' MW','#dc2626']],bad:i=>firm['ABC'[i]]<R,dec:0});
+$('t2f').innerHTML=tbl(fm.map(r=>({...r,'Meets required':r['Firm DC capacity (MW)']>=R,'Non-firm part (MW)':Math.max(0,R-r['Firm DC capacity (MW)'])})));
+bars('c2s',se.map(r=>r['Existing demand (MW)']+' MW'),Object.keys(se[0]).slice(1).map((c,i)=>({n:c,v:se.map(r=>r[c]),c:C[i]})),{title:'Firm capacity vs existing demand growth (MW)'});$('t2s').innerHTML=tbl(se);
+$('t2v').innerHTML='<div class="desc">Taps frozen during the event; limit '+k.S+' %.</div>'+tbl(sp);
+bars('c2x',f2.map(r=>r.Option+' '+r.Bus),[{n:'Before',v:f2.map(r=>r["Ik'' before (kA)"]),c:C[0]},{n:'After',v:f2.map(r=>r["Ik'' after (kA)"]),c:C[1]}],{title:"Ik'' (kA) — ratings in table"});$('t2x').innerHTML=tbl(f2);
+const all={'S1 power flow':st,'S1 N-1':n1,'S1 fault':f1,'S2 phased N-1':ph,'S2 firm':fm,'S2 demand growth':se,'S2 voltage step':sp,'S2 fault':f2},sel=$('bt');
+if(!sel.options.length)Object.keys(all).filter(x=>x[1]==STUDY).forEach(x=>sel.add(new Option(x)));D.all=all;$('tb').innerHTML=tbl(all[sel.value||Object.keys(all)[0]]);
+$('ft').innerHTML=FILES.filter(f=>fst(f[0])).map(f=>'<tr><td>'+(LF[f[0]]?'<a href="'+LF[f[0]].u+'" target="_blank">'+f[0]+'</a>':'<code>'+f[0]+'</code>')+(LF[f[0]]&&/\.(py|md|csv)$/.test(f[0])?' <a href="#" onclick="pv(\''+f[0]+'\');return false">preview</a>':'')+'</td><td>'+f[1]+'</td><td><span class="bg '+(LF[f[0]]?'g">Loaded':'n">Not attached')+'</span></td></tr>').join('')}
+function pv(n){const r=new FileReader();r.onload=e=>{$('pv').style.display='block';$('pv').textContent=e.target.result};r.readAsText(LF[n].f)}
+function load(fl){let n=0;[...fl].forEach(f=>{LF[f.name]={f,u:URL.createObjectURL(f)};n++;if(f.name=='study_report.md'||f.name=='dc_study_report.md'){const k=f.name[0]=='s'?1:2,r=new FileReader();r.onload=e=>{M[k]=e.target.result;renderAll()};r.readAsText(f)}});$('status').textContent='Attached '+n+' file(s); reports re-parsed.';renderAll()}
+function dl(){const r=D.all[$('bt').value],c=Object.keys(r[0]),t=[c.join(',')].concat(r.map(x=>c.map(k=>'"'+x[k]+'"').join(','))).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download=$('bt').value.replace(/ /g,'_')+'.csv';a.click()}
+function setStudy(n,keep){STUDY=n;[1,2].forEach(i=>{$('sg'+i).classList.toggle('on',i==n);$('nav-s'+i).classList.toggle('hide',i!=n);$('cd'+i).classList.toggle('hide',i!=n)});
+$('lSw').classList.toggle('hide',n==1);$('ovTitle').textContent=OV[n][0];$('ovSub').innerHTML=OV[n][1];$('brandSub').textContent=OV[n][2];
+$('bt').innerHTML='';renderAll();if(!keep)show('v-s'+n,$('nav-s'+n))}
+setStudy(1,true);
+</script></body></html>
