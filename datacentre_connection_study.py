@@ -15,8 +15,10 @@ Studies
   3. Voltage step on switching a 10 MW load block (planning limit 3 %, illustrative)
   4. Fault level (IEC 60909) incl. motor (cooling plant) contribution vs switchgear rating
 
-All data ILLUSTRATIVE. Requires: pandapower, matplotlib, tabulate.   Run: python datacentre_connection_study.py   (results are saved to ./Output/)
+All data ILLUSTRATIVE. Requires: pandapower, matplotlib, tabulate.   Run: python datacentre_connection_study.py   (results are saved to ./Output/, incl. study2_results.json for the dashboard)
 """
+import json
+import datetime
 import warnings
 from pathlib import Path
 import numpy as np
@@ -297,4 +299,27 @@ Single peak snapshot; contracted MW treated as demand (real utilisation is typic
 upstream 132 kV network represented by a fixed source; motors lumped; backup generation not paralleled for fault level. All values illustrative.
 """
 open(OUT_DIR / "dc_study_report.md", "w").write(report)
+
+# ---------------------------------------------------------------- JSON results (read by the dashboard)
+def _records(df):
+    """DataFrame -> list of dicts (rounded to 4 dp, NaN -> null, numpy types -> plain JSON types)."""
+    return json.loads(df.round(4).to_json(orient="records"))
+
+
+results2 = {
+    "study": "Study 2 - phased 15 / 30 / 50 MW data centre",
+    "generated": datetime.datetime.now().isoformat(timespec="seconds"),
+    "pandapower_version": pp.__version__,
+    "assumptions": {"PHASES": PHASES, "EXIST_PEAK": EXIST_PEAK, "DC_PF": DC_PF, "FLEX_MW": FLEX_MW,
+                    "V_MIN": V_MIN, "V_MAX": V_MAX, "LOAD_LIM": LOAD_LIM, "STEP_LIM": STEP_LIM,
+                    "SWGR_KA": SWGR_KA, "BLOCK_MW": BLOCK_MW},
+    "headline": _records(vt),
+    "phased": _records(phased),
+    "firm": _records(firm_df),
+    "sensitivity": _records(sens_df),
+    "voltage_step": _records(step_df),
+    "fault_level": _records(fl_df),
+}
+with open(OUT_DIR / "study2_results.json", "w", encoding="utf-8") as fh:
+    json.dump(results2, fh, indent=2)
 print(report)

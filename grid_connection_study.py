@@ -11,8 +11,10 @@ Studies (typical of a GB connection / DNO-style assessment):
   4. Fault level              - IEC 60909, before vs after connection vs switchgear rating
 
 All network data is ILLUSTRATIVE (not a real network). Requires: pandapower, matplotlib.
-Run:  python grid_connection_study.py   (results are saved to ./Output/)
+Run:  python grid_connection_study.py   (results are saved to ./Output/, incl. study1_results.json for the dashboard)
 """
+import json
+import datetime
 import warnings
 from pathlib import Path
 import numpy as np
@@ -247,4 +249,43 @@ Simplified single-snapshot study: no full demand profile, no upstream 132 kV con
 no zero-sequence/earth faults, no dynamic modelling. All values illustrative.
 """
 open(OUT_DIR / "study_report.md", "w").write(report)
+
+# ---------------------------------------------------------------- JSON results (read by the dashboard)
+def _records(df):
+    """DataFrame -> list of dicts (rounded to 4 dp, NaN -> null, numpy types -> plain JSON types)."""
+    return json.loads(df.round(4).to_json(orient="records"))
+
+
+_ren = {"v_pri": "V primary (pu)", "v_poc": "V PoC (pu)", "line_load": "Cable load (%)",
+        "trafo_load": "Trafo load (%)", "gsp_p": "GSP P (MW)", "gsp_q": "GSP Q (MVAr)"}
+_volt_ok = steady.ok.all() or (steady[["v_pri", "v_poc"]].min().min() >= V_MIN
+                               and steady[["v_pri", "v_poc"]].max().max() <= V_MAX)
+_fl_max = fl["Ik'' after (kA)"].max()
+summary_rows = [
+    {"Study": "Voltage (+/-6 %)",
+     "Result": f"{'PASS in all intact cases' if _volt_ok else 'ISSUES - see section 3'}; max PoC voltage {steady.v_poc.max():.3f} pu, min {steady.v_poc.min():.3f} pu"},
+    {"Study": "Thermal, intact",
+     "Result": f"{'PASS' if (steady.line_load.max() <= LOAD_LIM and steady.trafo_load.max() <= LOAD_LIM) else 'FAIL'}; max cable {steady.line_load.max():.0f} %, max trafo {steady.trafo_load.max():.0f} %"},
+    {"Study": "N-1",
+     "Result": "PASS" if len(viol_n1) == 0 else f"{len(viol_n1)} case(s) breach limits (see section 4)"},
+    {"Study": "Firm export capacity (N-1)", "Result": f"{firm_mw:.1f} MW of {GEN_MW:.0f} MW requested"},
+    {"Study": "Fault level",
+     "Result": f"{'PASS' if fl_ok else 'FAIL'}; worst case {_fl_max:.1f} kA vs {SWGR_KA:.0f} kA rating"},
+]
+results1 = {
+    "study": "Study 1 - 45 MW solar + 20 MW BESS at 33 kV",
+    "generated": datetime.datetime.now().isoformat(timespec="seconds"),
+    "pandapower_version": pp.__version__,
+    "assumptions": {"GEN_MW": GEN_MW, "BESS_MW": BESS_MW, "DEMAND_MAX": DEMAND_MAX, "DEMAND_MIN": DEMAND_MIN,
+                    "V_MIN": V_MIN, "V_MAX": V_MAX, "LOAD_LIM": LOAD_LIM, "SWGR_KA": SWGR_KA,
+                    "PF": PF, "CABLE_KM": CABLE_KM},
+    "summary": summary_rows,
+    "power_flow": _records(steady.drop(columns=["tap"]).rename(columns=_ren)),
+    "n1": _records(n1.drop(columns=["tap"]).rename(columns=_ren)),
+    "firm_by_outage": {k: round(float(v), 4) for k, v in firm.items()},
+    "firm_mw": round(float(firm_mw), 4),
+    "fault_level": _records(fl),
+}
+with open(OUT_DIR / "study1_results.json", "w", encoding="utf-8") as fh:
+    json.dump(results1, fh, indent=2)
 print(report)
