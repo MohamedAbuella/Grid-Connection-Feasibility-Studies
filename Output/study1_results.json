@@ -1,0 +1,264 @@
+{
+  "study": "Study 1 - 45 MW solar + 20 MW BESS at 33 kV",
+  "generated": "2026-12-15T13:23:42",
+  "pandapower_version": "2.14.10",
+  "assumptions": {
+    "GEN_MW": 45.0,
+    "BESS_MW": 20.0,
+    "DEMAND_MAX": 40.0,
+    "DEMAND_MIN": 10.0,
+    "V_MIN": 0.94,
+    "V_MAX": 1.06,
+    "LOAD_LIM": 100.0,
+    "SWGR_KA": 20.0,
+    "PF": 0.95,
+    "CABLE_KM": 8.0
+  },
+  "summary": [
+    {
+      "Study": "Voltage (+/-6 %)",
+      "Result": "PASS in all intact cases; max PoC voltage 1.021 pu, min 0.990 pu"
+    },
+    {
+      "Study": "Thermal, intact",
+      "Result": "PASS; max cable 83 %, max trafo 52 %"
+    },
+    {
+      "Study": "N-1",
+      "Result": "4 case(s) breach limits (see section 4)"
+    },
+    {
+      "Study": "Firm export capacity (N-1)",
+      "Result": "27.3 MW of 45 MW requested"
+    },
+    {
+      "Study": "Fault level",
+      "Result": "PASS; worst case 16.5 kA vs 20 kA rating"
+    }
+  ],
+  "power_flow": [
+    {
+      "scenario": "S1 Max gen / min demand (summer)",
+      "q_mode": "unity",
+      "V primary (pu)": 0.9989,
+      "V PoC (pu)": 1.0067,
+      "Cable load (%)": 78.2162,
+      "Trafo load (%)": 28.9364,
+      "GSP P (MW)": -34.555,
+      "GSP Q (MVAr)": 2.8251,
+      "ok": true
+    },
+    {
+      "scenario": "S1 Max gen / min demand (summer)",
+      "q_mode": "inject",
+      "V primary (pu)": 1.0004,
+      "V PoC (pu)": 1.0136,
+      "Cable load (%)": 82.4656,
+      "Trafo load (%)": 30.8792,
+      "GSP P (MW)": -34.5149,
+      "GSP Q (MVAr)": -11.7299,
+      "ok": true
+    },
+    {
+      "scenario": "S1 Max gen / min demand (summer)",
+      "q_mode": "absorb",
+      "V primary (pu)": 0.9976,
+      "V PoC (pu)": 1.0,
+      "Cable load (%)": 82.8768,
+      "Trafo load (%)": 32.4286,
+      "GSP P (MW)": -34.506,
+      "GSP Q (MVAr)": 17.9906,
+      "ok": true
+    },
+    {
+      "scenario": "S2 Max gen / max demand",
+      "q_mode": "unity",
+      "V primary (pu)": 1.0066,
+      "V PoC (pu)": 1.0144,
+      "Cable load (%)": 77.6295,
+      "Trafo load (%)": 7.4181,
+      "GSP P (MW)": -4.5964,
+      "GSP Q (MVAr)": 7.6233,
+      "ok": true
+    },
+    {
+      "scenario": "S2 Max gen / max demand",
+      "q_mode": "inject",
+      "V primary (pu)": 1.0076,
+      "V PoC (pu)": 1.0207,
+      "Cable load (%)": 81.9038,
+      "Trafo load (%)": 7.1384,
+      "GSP P (MW)": -4.562,
+      "GSP Q (MVAr)": -7.1076,
+      "ok": true
+    },
+    {
+      "scenario": "S2 Max gen / max demand",
+      "q_mode": "absorb",
+      "V primary (pu)": 0.9908,
+      "V PoC (pu)": 0.9932,
+      "Cable load (%)": 83.4438,
+      "Trafo load (%)": 19.569,
+      "GSP P (MW)": -4.5323,
+      "GSP Q (MVAr)": 23.0412,
+      "ok": true
+    },
+    {
+      "scenario": "S3 No gen / max demand (winter peak)",
+      "q_mode": "unity",
+      "V primary (pu)": 1.005,
+      "V PoC (pu)": 1.0052,
+      "Cable load (%)": 2.214,
+      "Trafo load (%)": 34.1776,
+      "GSP P (MW)": 40.1156,
+      "GSP Q (MVAr)": 8.5333,
+      "ok": true
+    },
+    {
+      "scenario": "S4 BESS charging / max demand",
+      "q_mode": "unity",
+      "V primary (pu)": 1.0031,
+      "V PoC (pu)": 0.9998,
+      "Cable load (%)": 35.0575,
+      "Trafo load (%)": 51.0064,
+      "GSP P (MW)": 60.2514,
+      "GSP Q (MVAr)": 10.7773,
+      "ok": true
+    },
+    {
+      "scenario": "S4 BESS charging / max demand",
+      "q_mode": "inject",
+      "V primary (pu)": 0.9961,
+      "V PoC (pu)": 0.9904,
+      "Cable load (%)": 37.1898,
+      "Trafo load (%)": 52.3145,
+      "GSP P (MW)": 60.2647,
+      "GSP Q (MVAr)": 17.5832,
+      "ok": true
+    },
+    {
+      "scenario": "S4 BESS charging / max demand",
+      "q_mode": "absorb",
+      "V primary (pu)": 1.01,
+      "V PoC (pu)": 1.0091,
+      "Cable load (%)": 37.2452,
+      "Trafo load (%)": 50.3296,
+      "GSP P (MW)": 60.2561,
+      "GSP Q (MVAr)": 4.1007,
+      "ok": true
+    }
+  ],
+  "n1": [
+    {
+      "outage": "C1",
+      "scenario": "S1 Max gen / min demand (summer)",
+      "V primary (pu)": 0.996,
+      "V PoC (pu)": 1.0002,
+      "Cable load (%)": 165.7132,
+      "Trafo load (%)": 32.7363,
+      "GSP P (MW)": -34.1182,
+      "GSP Q (MVAr)": 19.4716,
+      "ok": false
+    },
+    {
+      "outage": "C1",
+      "scenario": "S4 BESS charging / max demand",
+      "V primary (pu)": 1.0023,
+      "V PoC (pu)": 0.9954,
+      "Cable load (%)": 70.3198,
+      "Trafo load (%)": 51.1879,
+      "GSP P (MW)": 60.3225,
+      "GSP Q (MVAr)": 11.5883,
+      "ok": true
+    },
+    {
+      "outage": "C2",
+      "scenario": "S1 Max gen / min demand (summer)",
+      "V primary (pu)": 0.996,
+      "V PoC (pu)": 1.0002,
+      "Cable load (%)": 165.7132,
+      "Trafo load (%)": 32.7363,
+      "GSP P (MW)": -34.1182,
+      "GSP Q (MVAr)": 19.4716,
+      "ok": false
+    },
+    {
+      "outage": "C2",
+      "scenario": "S4 BESS charging / max demand",
+      "V primary (pu)": 1.0023,
+      "V PoC (pu)": 0.9954,
+      "Cable load (%)": 70.3198,
+      "Trafo load (%)": 51.1879,
+      "GSP P (MW)": 60.3225,
+      "GSP Q (MVAr)": 11.5883,
+      "ok": true
+    },
+    {
+      "outage": "T1",
+      "scenario": "S1 Max gen / min demand (summer)",
+      "V primary (pu)": 0.9942,
+      "V PoC (pu)": 0.9965,
+      "Cable load (%)": 83.1602,
+      "Trafo load (%)": 66.0319,
+      "GSP P (MW)": -34.4836,
+      "GSP Q (MVAr)": 19.508,
+      "ok": true
+    },
+    {
+      "outage": "T1",
+      "scenario": "S4 BESS charging / max demand",
+      "V primary (pu)": 1.0029,
+      "V PoC (pu)": 0.9997,
+      "Cable load (%)": 35.0634,
+      "Trafo load (%)": 103.4379,
+      "GSP P (MW)": 60.3425,
+      "GSP Q (MVAr)": 14.511,
+      "ok": false
+    },
+    {
+      "outage": "T2",
+      "scenario": "S1 Max gen / min demand (summer)",
+      "V primary (pu)": 0.9942,
+      "V PoC (pu)": 0.9965,
+      "Cable load (%)": 83.1602,
+      "Trafo load (%)": 66.0319,
+      "GSP P (MW)": -34.4836,
+      "GSP Q (MVAr)": 19.508,
+      "ok": true
+    },
+    {
+      "outage": "T2",
+      "scenario": "S4 BESS charging / max demand",
+      "V primary (pu)": 1.0029,
+      "V PoC (pu)": 0.9997,
+      "Cable load (%)": 35.0634,
+      "Trafo load (%)": 103.4379,
+      "GSP P (MW)": 60.3425,
+      "GSP Q (MVAr)": 14.511,
+      "ok": false
+    }
+  ],
+  "firm_by_outage": {
+    "C1": 27.3124,
+    "T1": 45.0
+  },
+  "firm_mw": 27.3124,
+  "fault_level": [
+    {
+      "Bus": "Primary 33kV",
+      "Ik'' before (kA)": 15.6182,
+      "Ik'' after (kA)": 16.5298,
+      "Rating (kA)": 20.0,
+      "Increase (kA)": 0.9116,
+      "Headroom (%)": 17.3511
+    },
+    {
+      "Bus": "Project PoC 33kV",
+      "Ik'' before (kA)": 11.9211,
+      "Ik'' after (kA)": 12.8327,
+      "Rating (kA)": 20.0,
+      "Increase (kA)": 0.9116,
+      "Headroom (%)": 35.8363
+    }
+  ]
+}
