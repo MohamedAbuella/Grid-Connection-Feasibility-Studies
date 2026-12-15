@@ -1,6 +1,6 @@
 # Grid Connection Feasibility Studies & Interactive Dashboard (Solar + BESS and Data Centre)
 
-[![Explore Interactive Dashboard](https://img.shields.io/badge/📊_Explore_Interactive_Dashboard-Click_Here-blue?style=for-the-badge)](https://MohamedAbuella.github.io/Grid-Connection-Feasibility-Studies-Dashboard)
+[![Explore Interactive Dashboard](https://img.shields.io/badge/📊_Explore_Interactive_Dashboard-Click_Here-blue?style=for-the-badge)](https://MohamedAbuella.github.io/Grid-Connection-Feasibility-Studies)
 
 Two open-source, Python-based **grid connection feasibility screening studies** and an interactive dashboard, built with **pandapower** (AC power flow and IEC 60909 short-circuit) as an open alternative to commercial tools such as DIgSILENT PowerFactory and IPSA. Both studies answer the core consultancy question: **"Can this project physically connect to the grid, and on what terms?"**
 
