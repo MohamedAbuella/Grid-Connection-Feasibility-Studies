@@ -2,11 +2,11 @@
 
 [![Explore Interactive Dashboard](https://img.shields.io/badge/📊_Explore_Interactive_Dashboard-Click_Here-blue?style=for-the-badge)](https://MohamedAbuella.github.io/Grid-Connection-Feasibility-Studies)
 
-Three open-source, Python-based **grid connection feasibility studies** and an interactive dashboard, built with **pandapower** (AC power flow and IEC 60909 short-circuit) and a pure-Python RK4 time-domain solver as an open alternative to commercial tools such as DIgSILENT PowerFactory and IPSA. Together, the studies answer both core consultancy questions: **"Can this project physically connect to the grid, on what firm/non-firm terms, and will it ride through faults stably?"**
+Three open-source, Python-based **grid connection feasibility studies** and an interactive dashboard, built with **pandapower** (AC power flow and IEC 60909 short-circuit) and a pure-Python RK4 time-domain solver as an open alternative to commercial tools such as DIgSILENT PowerFactory and IPSA. Together, the studies answer both core consultancy questions: **"Can this project physically connect to the grid, on what firm/non-firm terms, and what does dynamic ride-through screening indicate?"**
 
 - **Study 1 – Generation (Static):** a 45 MW solar + 20 MW BESS project connecting at 33 kV.
 - **Study 2 – Demand (Static):** a phased 15 / 30 / 50 MW data centre, compared across three connection options.
-- **Study 3 – Demand (Dynamic & Grid Code):** a non-redundant dynamic extension of Study 2 (50 MW Phase 3), evaluating grid strength (SCR/ESCR for EMT screening), UPS Fault Ride-Through vs. demand dropout, cooling-motor FIDVR, and fast reactive current injection.
+- **Study 3 – Demand (Dynamic Ride-Through Screening):** a dynamic extension of Study 2 (50 MW Phase 3), screening grid strength (SCR/ESCR), UPS ride-through vs. demand dropout, cooling-motor FIDVR and fast reactive current injection, with a sensitivity analysis and model checks.
 
 > All network data is **illustrative** (a fictional "Exampleton" 132/33 kV primary substation). It is not a real network and the results are screening-level only.
 
@@ -23,6 +23,7 @@ For each study the scripts build a network model, run the assessments below, and
 | Voltage step & demand growth (Study 2) | Switching a 10 MW load block (3 % limit) and firm capacity vs existing-demand growth |
 | Grid strength / EMT trigger (Study 3) | Minimum IEC 60909 fault-level SCR and ESCR (including nearby inverter plant) vs weak-grid threshold |
 | Dynamic FRT, FIDVR & APR (Study 3) | RK4 time-domain simulation of 140–180 ms faults, Legacy vs FRT UPS, cooling-motor stall/FIDVR, and Option C fast reactive injection |
+| Sensitivity & model checks (Study 3) | Stall result re-run across motor inertia (0.16 / 0.5 / 1.0 s) and retained fault voltage (0.14 / 0.30 pu); hand-calculation cross-checks of impedances, fault levels and motor equilibrium |
 
 ## Study Inputs
 
@@ -59,6 +60,10 @@ Existing primary demand 35 MW winter peak; data-centre power factor 0.98 lagging
 | Fault scenarios | 140 ms fault (Intact) and 180 ms fault clearing a primary/site transformer (N-1) |
 | Option C dynamic support | 20 MVA BESS/STATCOM Fast Fault Current Injection ($K_q = 8.0$) during voltage dips |
 | Screening thresholds | SCR/ESCR $\ge 3.0$ (EMT/PSCAD trigger), LVRT recovery ($\ge 0.85\text{ pu}$ at $+0.46\text{ s}$, $\ge 0.90\text{ pu}$ by $+1.26\text{ s}$), Active Power Recovery $\ge 90\ \%$ at $+0.5\text{ s}$ |
+| Sensitivity range | Motor + load inertia H = 0.16 / 0.50 / 1.00 s; retained fault voltage 0.14 / 0.30 pu (18 runs over the three N-1 cases) |
+| Model checks | Hard-coded impedances vs first principles; hand-calculated vs pandapower minimum fault level (Options A, B); motor starting equilibrium |
+
+The LVRT envelope and thresholds are illustrative screening criteria, not a confirmed GB Grid Code requirement for demand (generator clauses such as ECC.6.3.15 do not directly apply). Applicable requirements must be confirmed with the DNO / NESO.
 
 ## Key Benchmark Findings
 
@@ -92,15 +97,20 @@ The remaining 17.7 MW can be offered as a **non-firm / flexible connection** wit
 
 - Existing-demand growth erodes Option A/C headroom roughly MW for MW (Option A: 22.1 → 15.1 MW firm at 20 % growth). Option B is independent of it.
 - A 10 MW switching block causes at most a 0.40 % voltage step (limit 3 %).
-- Fault level passes on all 33 kV buses (highest case 17.3 kA at the existing primary against 20 kA; 20.1 kA at the new site board against 25 kA).
+- Fault level passes on all 33 kV buses (highest case 17.3 kA at the existing primary against 20 kA; 20.0 kA at the new site board against 25 kA).
 
-### Study 3 – Data-centre dynamic stability, SCR & FRT (50 MW)
+### Study 3 – Data-centre dynamic ride-through screening (50 MW)
 
-| Option | Min SCR / ESCR (N-1) | Dynamic FRT & FIDVR Outcome |
-| :--- | :---: | :--- |
-| **A** (33 kV) | 8.23 / 3.71 | **Fail:** Legacy UPS drops 37.5 MW on intact 140 ms fault (only ~25 % APR); FRT UPS causes cooling-motor stall (FIDVR) under 180 ms fault + T1 outage |
-| **B** (new 132 kV) | 10.41 / 8.71 | **Pass:** Stronger 132 kV grid keeps post-fault torque above load torque; cooling motors re-accelerate smoothly |
-| **C** (33 kV + 20 MVA FFCI) | 8.23 / 3.71 | **Pass:** Fast reactive current injection boosts post-fault 33 kV voltage, preventing FIDVR at lower cost than 132 kV reinforcement (ESCR near 3.0 warrants EMT/PSCAD check) |
+| Option | Min SCR / ESCR (N-1) | N-1 stall risk (sensitivity) | Base case (H = 0.16 s, 0.14 pu retained) |
+| :--- | :---: | :---: | :--- |
+| **A** (33 kV) | 8.23 / 3.71 | 1 of 6 combinations stall | Cooling motors stall after a 180 ms fault + T1 outage (minimum post-fault 0.81 pu) |
+| **B** (new 132 kV) | 10.41 / 8.71 | 0 of 6 | Rides through (minimum 0.85 pu) |
+| **C** (33 kV + 20 MVA fast Q injection) | 8.23 / 3.71 | 0 of 6 | Rides through (minimum 0.85 pu) |
+
+- **Legacy UPS trip is a system-security risk:** on a 140 ms fault it transfers to battery (< 0.80 pu for > 40 ms), dropping 37.5 MW of demand and recovering about 25 % of active power at +0.5 s (screening target 90 %). An FRT-capable UPS recovers about 99.8 %. Whether a demand ride-through requirement applies must be confirmed with the DNO / NESO.
+- **The stall depends on assumptions:** Option A stalls only with the base inertia (0.16 s) and 0.14 pu retained voltage; with H = 0.5 s or 1.0 s, or 0.30 pu retained voltage, it rides through. Treat it as a risk flag to confirm with vendor and network data, not a verdict.
+- **EMT / PSCAD:** the minimum ESCR (3.71, Options A and C) is above the 3.0 rule, so the SCR screen is not triggered. ESCR uses assumed coupling factors to Study 1's plant, and PSCAD verification of the UPS converter controls is still recommended.
+- **Model checks:** all four pass (hard-coded impedances within 0.003 % of first principles; hand-calculated vs pandapower minimum fault levels within 2 %; motor starts in equilibrium).
 
 ## Dashboard
 
@@ -108,7 +118,7 @@ The remaining 17.7 MW can be offered as a **non-firm / flexible connection** wit
 
 - **Study toggle:** switch between Study 1, Study 2, and Study 3; the navigation, overview, data browser, and file list follow automatically.
 - **Screening limits (live re-screen):** change thermal %, voltage min/max, switching-step limit, SCR threshold, APR %, and recovery voltage to re-screen pass/fail flags and charts live.
-- **Interactive views:** reactive-mode and option filters, requested-capacity sliders (firm vs non-firm split), N-1 and fault-level charts, and SVG time-domain waveforms ($V_{dc}(t)$, $P_{dc}(t)$, and motor slip $s(t)$) for Study 3.
+- **Interactive views:** reactive-mode and option filters, requested-capacity sliders (firm vs non-firm split), N-1 and fault-level charts, and SVG time-domain waveforms ($V_{dc}(t)$, $P_{dc}(t)$, and motor slip $s(t)$) for Study 3, plus a **Sensitivity & Checks** tab (18-case stall sensitivity chart and model-check table).
 - **Data & Output Browser:** every table from the JSON results, with CSV download.
 - **Results as JSON:** each script writes its main results to `Output/study1_results.json`, `Output/study2_results.json`, and `Output/study3_results.json`. When the dashboard is hosted (GitHub Pages) or served with `python -m http.server`, it reads these files directly; otherwise it uses an embedded copy.
 - **Reload your own results:** when opened by double-click, click **Browse Folder** and select the repository folder; the dashboard loads all three JSON files from `Output/`.
@@ -126,3 +136,16 @@ pip install -r requirements.txt
 python grid_connection_study.py
 python datacentre_connection_study.py
 python dc_dynamic_frt_study.py
+```
+Each script creates an `Output/` folder next to itself (if missing) and writes its report, charts, CSVs and JSON results there. Then open the dashboard and use **Browse Folder** to reload the new results (or simply refresh the page if you are serving the folder over HTTP).
+
+### 3. Change parameters
+Edit the assumptions block at the top of each script (for example `GEN_MW`, `BESS_MW`, `CABLE_KM`, `PHASES`, `FLEX_MW`, `V_MIN`, `V_MAX`, `LOAD_LIM`; for Study 3 `H_MOT`, `SENS_H`, `SENS_V`, `NEARBY_IBR_MW`) or the network data in `build_network()` / `build()` / `build_sc_net()`, and re-run.
+
+## Assumptions and Limitations
+
+Screening-level studies: no half-hourly demand/generation profiles, fixed upstream source, lumped plant and collector networks, no zero-sequence or earth-fault analysis, and no harmonic, flicker, protection-grading or EMT studies. Contracted data-centre MW is treated as demand. Study 3 uses a lumped RMS model (one aggregated cooling motor with an algebraic torque model, assumed inertia and fault depth, and an illustrative LVRT envelope), so its results are indicative and tested by sensitivity rather than treated as verdicts. Next steps in a real assessment would include time-series analysis, vendor-based dynamic models and PSCAD/EMT verification, power-quality assessment, protection and earthing, losses and cost-benefit comparison of reinforcement versus flexible connection.
+
+## License
+
+MIT License – see [`LICENSE`](./LICENSE).

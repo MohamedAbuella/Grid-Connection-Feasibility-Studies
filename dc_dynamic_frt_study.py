@@ -1,5 +1,5 @@
 """
-Data-centre dynamic stability, grid strength & GB Grid Code FRT study (Phase 3: 50 MW)
+Data-centre dynamic stability, grid strength & fault ride-through SCREENING study (Phase 3: 50 MW)
 ======================================================================================
 Extension to Study 2 (zero steady-state overlap). Uses pandapower IEC 60909 for grid strength
 (SCR / ESCR -> EMT/PSCAD screening trigger) and a pure-Python RK4 RMS time-domain solver
@@ -201,7 +201,7 @@ def solve_vdc(e_th, z_th, y_m, p_ups_pu, i_q_pu):
 
 
 def gb_lvrt_envelope(t, t_fault=0.10, t_clear=0.24):
-    """Illustrative GB Grid Code ECC.6.3.15 / demand FRT voltage-against-time lower boundary."""
+    """Illustrative generator-style LVRT voltage-against-time envelope used as a reference (not a confirmed GB demand requirement)."""
     if t < t_fault:
         return 0.90
     if t < t_clear:
@@ -214,7 +214,8 @@ def gb_lvrt_envelope(t, t_fault=0.10, t_clear=0.24):
     return 0.90
 
 
-def simulate_frt(label, option, ups_mode="FRT", fault_ms=140, n1_after=False, ffci=False, v_fault=0.14):
+def simulate_frt(label, option, ups_mode="FRT", fault_ms=140, n1_after=False, ffci=False, v_fault=0.14, h_mot=None):
+    H_use = H_MOT if h_mot is None else h_mot      # motor + load inertia (s); varied in the sensitivity runs
     z_intact = thevenin(option, n1=False)
     z_post = thevenin(option, n1=n1_after)
     i_pre = (YM0 + (UPS_MW / S_BASE))
@@ -237,7 +238,7 @@ def simulate_frt(label, option, ups_mode="FRT", fault_ms=140, n1_after=False, ff
         ym, _ = motor_ym_te(s_st, 1.0)
         vm, _, _ = solve_vdc(e_cur, z_cur, ym, p_u, iq_st)
         _, te = motor_ym_te(s_st, vm)
-        ds = (motor_tm(s_st) - te) / (2.0 * H_MOT)
+        ds = (motor_tm(s_st) - te) / (2.0 * H_use)
         if ffci:
             dv = max(0.0, 1.00 - vm - 0.02)   # 2 % deadband, Kq = 8.0 on 20 MVA base -> full 22 MVAr by 0.84 pu
             iq_cmd = min(8.0 * dv * (FLEX_MVA / S_BASE), 1.10 * (FLEX_MVA / S_BASE))
@@ -309,7 +310,7 @@ def simulate_frt(label, option, ups_mode="FRT", fault_ms=140, n1_after=False, ff
         "Min Post-Fault V (pu)": v_min_post,
         "V @ +0.46s (pu)": v_07,
         "V @ +1.26s (pu)": v_126,
-        "Recovery to 0.90pu (s)": round(rec_time, 3) if rec_time is not None else 9.999,
+        "Recovery to 0.90pu (s)": round(rec_time, 3) if rec_time is not None else None,
         "P Recovery @ 0.5s (%)": apr_pct,
         "Max Motor Slip (%)": max_slip,
         "Motor Stalled": stalled,
@@ -342,31 +343,68 @@ for args in CASES_DEF:
     waveforms.append(wf)
 frt_df = pd.DataFrame(frt_rows)
 
+# ---------------------------------------------------------------- 3. Sensitivity of the stall result
+# The base-case stall verdict depends on two assumed inputs: motor + load inertia H and the retained voltage
+# at the fault. Re-run the three fault + N-1 cases (C3, C4, C5) across a plausible range of both.
+SENS_H = (H_MOT, 0.50, 1.00)      # s
+SENS_V = (0.14, 0.30)             # pu retained voltage during the fault
+sens_rows = []
+for args in CASES_DEF[2:]:
+    for h in SENS_H:
+        for vf in SENS_V:
+            sm, _ = simulate_frt(*args, v_fault=vf, h_mot=h)
+            sens_rows.append({
+                "Case": sm["Case"].split(":")[0], "Option": sm["Option"], "H (s)": h, "Retained V (pu)": vf,
+                "Min Post-Fault V (pu)": sm["Min Post-Fault V (pu)"], "Max Motor Slip (%)": sm["Max Motor Slip (%)"],
+                "Motor Stalled": sm["Motor Stalled"], "Compliant": sm["Compliant"]})
+sens_df = pd.DataFrame(sens_rows)
+
 
 def opt_headline(opt):
-    sub = frt_df[frt_df.Option == opt]
-    scr_sub = scr_df[scr_df.Option == opt]
-    min_escr = scr_sub["ESCR (incl. nearby IBR)"].min()
-    n1_ok = bool(sub[sub.Event.str.contains("N-1")]["Compliant"].all()) if any(sub.Event.str.contains("N-1")) else False
-    if opt == "A":
-        frt_res = "PASS" if n1_ok else "FAIL (Legacy UPS drops 37.5 MW; FRT stalls on N-1)"
-    elif opt == "B":
-        frt_res = "PASS (132 kV strength prevents FIDVR)" if n1_ok else "FAIL (132 kV N-1 recovery breach)"
-    else:
-        frt_res = "PASS (20 MVA FFCI prevents 33 kV FIDVR)" if n1_ok else "FAIL (33 kV N-1 FIDVR / stall)"
+    sub = sens_df[sens_df.Option == opt]
+    min_escr = scr_df[scr_df.Option == opt]["ESCR (incl. nearby IBR)"].min()
+    n_stall, n_all = int(sub["Motor Stalled"].sum()), len(sub)
+    base = bool(sub[(sub["H (s)"] == H_MOT) & (sub["Retained V (pu)"] == 0.14)]["Motor Stalled"].iloc[0])
     return {
         "Option": f"Option {opt}",
         "Min ESCR (N-1)": round(float(min_escr), 2),
-        "EMT / PSCAD Need": "Low/Watch (near 3.0)" if min_escr < 4.0 else "Not triggered (strong)",
-        "Dynamic FRT & FIDVR Verdict": frt_res,
-        "Grid Code Ready": n1_ok,
+        "EMT / PSCAD Need": (f"Not triggered by SCR rule (min ESCR {min_escr:.2f} vs {SCR_EMT_LIM:.1f})" if min_escr >= SCR_EMT_LIM
+                             else f"Triggered (min ESCR {min_escr:.2f} < {SCR_EMT_LIM:.1f})"),
+        "Stall risk (N-1 sensitivity)": f"{n_stall}/{n_all} cases stall (base case: {'stalls' if base else 'rides through'})",
+        "Passes all sensitivity cases": bool(sub["Compliant"].all()),
     }
 
 
 headline_df = pd.DataFrame([opt_headline(o) for o in "ABC"])
 
+# ---------------------------------------------------------------- 4. Model checks (assurance)
+_x = (S_BASE / 3000.0) / np.sqrt(1.01)
+_zt = lambda mva: complex(0.4, np.sqrt(12.5 ** 2 - 0.4 ** 2)) / 100.0 * S_BASE / mva
+_ref = {"Grid (min)": (Z_GRID_MIN, complex(0.1 * _x, _x)), "T 60 MVA": (Z_T_60, _zt(60.0)),
+        "Cable circuit": (Z_CAB_1C, complex(0.047, 0.100) * 3.0 / 2.0 * S_BASE / 33.0 ** 2),
+        "OHL 6 km": (Z_OHL_1C, complex(0.075, 0.400) * 6.0 * S_BASE / 132.0 ** 2), "DT 80 MVA": (Z_DT_80, _zt(80.0))}
+_worst = max(abs(a - b) / abs(b) for a, b in _ref.values()) * 100.0
+_ssc = lambda o: float(scr_df[(scr_df.Option == o) & (scr_df["Network State"] == "Intact")]["Ssc min (MVA)"].iloc[0])
+_hand_A = S_BASE / abs(Z_GRID_MIN + Z_T_60 / 2 + Z_CAB_1C / 2)
+_hand_B = S_BASE / abs(Z_GRID_MIN + Z_OHL_1C / 2 + Z_DT_80 / 2)
+_, _te0 = motor_ym_te(S0, 1.0)
+val_df = pd.DataFrame([
+    {"Check": "Hard-coded pu impedances vs first-principles (worst of 5), %", "Model value": _worst, "Reference": 0.0,
+     "Difference (%)": _worst, "Pass": bool(_worst < 1.0)},
+    {"Check": "Option A min fault level at DC33 (MVA): hand Thevenin vs pandapower", "Model value": _hand_A, "Reference": _ssc("A"),
+     "Difference (%)": 100 * (_hand_A - _ssc("A")) / _ssc("A"), "Pass": bool(abs(_hand_A - _ssc("A")) / _ssc("A") < 0.05)},
+    {"Check": "Option B min fault level at DC33 (MVA): hand Thevenin vs pandapower", "Model value": _hand_B, "Reference": _ssc("B"),
+     "Difference (%)": 100 * (_hand_B - _ssc("B")) / _ssc("B"), "Pass": bool(abs(_hand_B - _ssc("B")) / _ssc("B") < 0.05)},
+    {"Check": "Motor starts in equilibrium: Te(s0) vs load torque (pu)", "Model value": _te0, "Reference": T_M0,
+     "Difference (%)": 100 * (_te0 - T_M0) / T_M0, "Pass": bool(abs(_te0 - T_M0) / T_M0 < 0.001 and 0.002 < S0 < 0.03)},
+])
+stall = {o: (int(sens_df[sens_df.Option == o]["Motor Stalled"].sum()), int((sens_df.Option == o).sum())) for o in "ABC"}
+min_escr_all = float(scr_df["ESCR (incl. nearby IBR)"].min())
+apr_legacy = float(frt_df.iloc[0]["P Recovery @ 0.5s (%)"])
+
 # ---------------------------------------------------------------- outputs
 scr_df.to_csv(OUT_DIR / "dc_results_scr.csv", index=False)
+sens_df.to_csv(OUT_DIR / "dc_results_sensitivity.csv", index=False)
 frt_df.to_csv(OUT_DIR / "dc_results_frt_summary.csv", index=False)
 
 fig, ax = plt.subplots(1, 2, figsize=(12.5, 4.3))
@@ -402,14 +440,24 @@ This study tests what steady-state power flow cannot see: **grid strength (SCR/E
 ## 3. Grid Strength & EMT / PSCAD Screening (IEC 60909 Min Fault Level)
 {md(scr_df)}
 
-## 4. Dynamic FRT & FIDVR Simulation Summary (RK4 Time-Domain)
+*Indicative only: SCR/ESCR are generator-converter metrics, applied here to the data centre's grid-following front end. ESCR uses assumed coupling factors (0.94 same primary / 0.15 via 132 kV) to Study 1's plant, not a calculated value.*
+
+## 4. Dynamic Ride-Through & FIDVR Simulation (RK4 time-domain, base assumptions)
 {md(frt_df)}
 
-## 5. Key Engineering Conclusions
-1. **Legacy UPS protection is a grid-code failure:** Under Case 1 (140 ms fault), a legacy UPS trips to battery (< 0.80 pu for > 40 ms), dropping {UPS_MW:.1f} MW of grid demand and recovering only ~25 % active power at +500 ms (vs {APR_LIM_PCT:.0f} % required).
-2. **FRT-compliant UPS exposes 33 kV FIDVR risk on N-1:** When FRT keeps the {UPS_MW:.1f} MW UPS connected alongside {MOT_MW:.1f} MW of cooling induction motors, a 180 ms fault clearing `T1` on Option A depresses post-fault voltage below critical motor torque -> **FIDVR / motor stall**.
-3. **Both Option B and Option C resolve FIDVR:** Option B (132 kV) provides higher short-circuit strength; Option C achieves the same stability at 33 kV using 20 MVA BESS Fast Fault Current Injection ($K_q = 8.0$).
-4. **PSCAD / EMT trigger:** Option A/C N-1 ESCR drops near {SCR_EMT_LIM:.1f} when co-located with Study 1's {NEARBY_IBR_MW:.0f} MW IBR plant, triggering detailed PSCAD EMT converter/PLL verification.
+A blank "Recovery to 0.90pu" means the voltage did not recover within the 2 s window. "Compliant" means the illustrative screening criteria were met; it is not a confirmed Grid Code requirement for demand.
+
+## 5. Sensitivity of the Stall Result (inertia H, retained fault voltage)
+{md(sens_df)}
+
+## 6. Model Checks (assurance)
+{md(val_df, ".3f")}
+
+## 7. Key Engineering Conclusions (screening level)
+1. **A legacy UPS trip is a system-security risk:** in Case 1 (140 ms fault) it transfers to battery (< 0.80 pu for > 40 ms), dropping {UPS_MW:.1f} MW of demand and recovering about {apr_legacy:.0f} % of active power at +500 ms (screening target {APR_LIM_PCT:.0f} %). Whether a demand fault ride-through requirement applies must be confirmed with the DNO / NESO; generator clauses such as ECC.6.3.15 do not directly apply to demand.
+2. **The cooling-motor stall result depends on assumptions:** Option A stalls in the base case (180 ms fault + T1 outage), but only {stall['A'][0]} of {stall['A'][1]} sensitivity cases stall; Option B {stall['B'][0]} of {stall['B'][1]}, Option C {stall['C'][0]} of {stall['C'][1]}. Motor inertia and the retained voltage at the fault must be confirmed from vendor and network data before drawing a verdict.
+3. **Option differences are real but modest here:** Option B (higher strength at 132 kV) and Option C (20 MVA fast reactive injection) both give a higher post-fault voltage than Option A in the same event.
+4. **EMT / PSCAD:** the minimum ESCR is {min_escr_all:.2f} (N-1) against the {SCR_EMT_LIM:.1f} rule, so the SCR screen is {"not triggered" if min_escr_all >= SCR_EMT_LIM else "triggered"}. The coupling factors are assumed, and detailed converter / PLL verification in PSCAD is still recommended for the UPS front end.
 """
 open(OUT_DIR / "dc_dynamic_report.md", "w", encoding="utf-8").write(report)
 
@@ -428,6 +476,8 @@ results3 = {
         "V_LVRT_05S": V_LVRT_05S, "V_REC_TARGET": V_REC_TARGET,
     },
     "headline": _records(headline_df),
+    "sensitivity": _records(sens_df),
+    "validation": _records(val_df),
     "scr": _records(scr_df),
     "frt_summary": _records(frt_df),
     "waveforms": waveforms,
