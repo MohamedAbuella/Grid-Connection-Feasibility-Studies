@@ -22,29 +22,6 @@ For each study the scripts build a network model, run the studies below, and wri
 | Voltage step (Study 2) | Switching a 10 MW load block against a 3 % planning limit |
 | Demand-growth sensitivity (Study 2) | Firm capacity versus growth in existing demand |
 
-## Repository Structure
-
-```text
-Grid-Connection-Feasibility-Studies-Dashboard/
-├── index.html                          # Interactive dashboard (GitHub Pages entry point)
-├── grid_connection_study.py            # Study 1: 45 MW solar + 20 MW BESS at 33 kV
-├── datacentre_connection_study.py      # Study 2: phased data centre, options A / B / C
-├── requirements.txt                    # Python dependencies
-├── LICENSE
-├── README.md
-└── Output/                             # Created automatically by the scripts
-    ├── study_report.md                 # Study 1 draft report
-    ├── study_charts.png                # Study 1 charts
-    ├── results_steady_state.csv        # Study 1 power-flow results
-    ├── results_n1.csv                  # Study 1 N-1 results
-    ├── dc_study_report.md              # Study 2 draft report
-    ├── dc_study_charts.png             # Study 2 charts
-    ├── dc_results_phased.csv           # Study 2 phased / N-1 results
-    ├── dc_results_firm.csv             # Study 2 firm capacity per option
-    ├── study1_results.json             # Study 1 main results (read by the dashboard)
-    └── study2_results.json             # Study 2 main results (read by the dashboard)
-```
-
 ## Study Inputs
 
 ### Study 1 – 45 MW Solar + 20 MW BESS at 33 kV
