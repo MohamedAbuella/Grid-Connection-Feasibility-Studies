@@ -11,7 +11,7 @@ Two open-source, Python-based **grid connection feasibility screening studies** 
 
 ## Overview
 
-For each study the scripts build a network model, run the studies below, and write a draft consultant-style report, charts and CSV tables. The dashboard presents inputs and outputs for either study via a **Study 1 / Study 2 toggle**, with live re-screening against adjustable limits.
+For each study the scripts build a network model, run the studies below, and write a draft consultant-style report, charts, CSV tables and JSON results. The dashboard presents inputs and outputs for either study via a **Study 1 / Study 2 toggle**, with live re-screening against adjustable limits.
 
 | Study | What it covers |
 | :--- | :--- |
@@ -40,7 +40,9 @@ Grid-Connection-Feasibility-Studies-Dashboard/
     ├── dc_study_report.md              # Study 2 draft report
     ├── dc_study_charts.png             # Study 2 charts
     ├── dc_results_phased.csv           # Study 2 phased / N-1 results
-    └── dc_results_firm.csv             # Study 2 firm capacity per option
+    ├── dc_results_firm.csv             # Study 2 firm capacity per option
+    ├── study1_results.json             # Study 1 main results (read by the dashboard)
+    └── study2_results.json             # Study 2 main results (read by the dashboard)
 ```
 
 ## Study Inputs
@@ -109,8 +111,9 @@ The remaining 17.7 MW can be offered as a **non-firm / flexible connection** wit
 - **Study toggle:** switch between Study 1 and Study 2; the navigation, overview, data browser and file list follow.
 - **Screening limits (live re-screen):** change thermal %, voltage min/max and the switching-step limit to re-screen every pass/fail flag and chart.
 - **Interactive views:** reactive-mode and option filters, a requested-capacity slider (firm vs non-firm split), N-1 charts and fault-level tables.
-- **Data & Output Browser:** every table from the reports, with CSV download.
-- **Reload your own results:** click **Browse Folder** and select the repository folder; the dashboard re-reads `Output/study_report.md` and `Output/dc_study_report.md`.
+- **Data & Output Browser:** every table from the JSON results, with CSV download.
+- **Results as JSON:** each script writes its main results to `Output/study1_results.json` and `Output/study2_results.json`. When the dashboard is hosted (GitHub Pages) or served with `python -m http.server`, it reads these files directly; otherwise it uses an embedded copy.
+- **Reload your own results:** when opened by double-click, click **Browse Folder** and select the repository folder; the dashboard loads the two JSON files from `Output/`.
 
 Note: the sidebar limits re-screen results that were already calculated. Firm capacity values only change when you edit the scripts and re-run them.
 
@@ -125,7 +128,7 @@ pip install -r requirements.txt
 python grid_connection_study.py
 python datacentre_connection_study.py
 ```
-Each script creates an `Output/` folder next to itself (if missing) and writes its report, charts and CSVs there. Then open the dashboard and use **Browse Folder** to reload the new results.
+Each script creates an `Output/` folder next to itself (if missing) and writes its report, charts, CSVs and JSON results there. Then open the dashboard and use **Browse Folder** to reload the new results (or simply refresh the page if you are serving the folder over HTTP).
 
 ### 3. Change parameters
 Edit the assumptions block at the top of each script (for example `GEN_MW`, `BESS_MW`, `CABLE_KM`, `PHASES`, `FLEX_MW`, `V_MIN`, `V_MAX`, `LOAD_LIM`) or the network data in `build_network()` / `build()`, and re-run.
