@@ -118,7 +118,7 @@ The remaining 17.7 MW can be offered as a **non-firm / flexible connection** wit
 
 - **Study toggle:** switch between Study 1, Study 2, and Study 3; the navigation, overview, data browser, and file list follow automatically.
 - **Screening limits (live re-screen):** change thermal %, voltage min/max, switching-step limit, SCR threshold, APR %, and recovery voltage to re-screen pass/fail flags and charts live.
-- **Interactive views:** reactive-mode and option filters, requested-capacity sliders (firm vs non-firm split), N-1 and fault-level charts, and SVG time-domain waveforms ($V_{dc}(t)$, $P_{dc}(t)$, and motor slip $s(t)$) for Study 3, plus a **Sensitivity & Checks** tab (18-case stall sensitivity chart and model-check table).
+- **Interactive views:** reactive-mode and option filters, requested-capacity sliders (firm vs non-firm split), N-1 and fault-level charts, and SVG time-domain waveforms ($V_{PCC}(t)$, $P_{PCC}(t)$, and motor slip $s(t)$) for Study 3, plus a **Sensitivity & Checks** tab (18-case stall sensitivity chart and model-check table).
 - **Data & Output Browser:** every table from the JSON results, with CSV download.
 - **Results as JSON:** each script writes its main results to `Output/study1_results.json`, `Output/study2_results.json`, and `Output/study3_results.json`. When the dashboard is hosted (GitHub Pages) or served with `python -m http.server`, it reads these files directly; otherwise it uses an embedded copy.
 - **Reload your own results:** when opened by double-click, click **Browse Folder** and select the repository folder; the dashboard loads all three JSON files from `Output/`.
@@ -135,17 +135,4 @@ Open `index.html` in a web browser (or use the hosted GitHub Pages link above).
 pip install -r requirements.txt
 python grid_connection_study.py
 python datacentre_connection_study.py
-python dc_dynamic_frt_study.py
-```
-Each script creates an `Output/` folder next to itself (if missing) and writes its report, charts, CSVs and JSON results there. Then open the dashboard and use **Browse Folder** to reload the new results (or simply refresh the page if you are serving the folder over HTTP).
-
-### 3. Change parameters
-Edit the assumptions block at the top of each script (for example `GEN_MW`, `BESS_MW`, `CABLE_KM`, `PHASES`, `FLEX_MW`, `V_MIN`, `V_MAX`, `LOAD_LIM`; for Study 3 `H_MOT`, `SENS_H`, `SENS_V`, `NEARBY_IBR_MW`) or the network data in `build_network()` / `build()` / `build_sc_net()`, and re-run.
-
-## Assumptions and Limitations
-
-Screening-level studies: no half-hourly demand/generation profiles, fixed upstream source, lumped plant and collector networks, no zero-sequence or earth-fault analysis, and no harmonic, flicker, protection-grading or EMT studies. Contracted data-centre MW is treated as demand. Study 3 uses a lumped RMS model (one aggregated cooling motor with an algebraic torque model, assumed inertia and fault depth, and an illustrative LVRT envelope), so its results are indicative and tested by sensitivity rather than treated as verdicts. Next steps in a real assessment would include time-series analysis, vendor-based dynamic models and PSCAD/EMT verification, power-quality assessment, protection and earthing, losses and cost-benefit comparison of reinforcement versus flexible connection.
-
-## License
-
-MIT License – see [`LICENSE`](./LICENSE).
+python datacentre_dynamic_frt_study.py
